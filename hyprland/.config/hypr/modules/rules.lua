@@ -8,9 +8,18 @@ overlayLayerRule:set_enabled(true)
 hl.workspace_rule({
     workspace = 'special:special',
     layout = 'scrolling',
-    on_created_empty =
-    '[float; size (monitor_w*0.75) (monitor_h*0.75)] alacritty'
 })
+
+hl.on("workspace.created", function(ws)
+    if ws.name == "special:special" and ws.is_empty then
+        local rules = {
+            float = true,
+            center = true,
+            size = { '(monitor_w*0.75)', '(monitor_h*0.75)' }
+        }
+        hl.exec_cmd(terminal, rules)
+    end
+end)
 
 hl.window_rule({
     -- Ignore maximize requests from all apps.

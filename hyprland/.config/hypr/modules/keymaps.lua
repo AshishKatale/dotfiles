@@ -1,3 +1,6 @@
+_G.terminal = 'kitty'
+_G.browser = 'brave'
+
 hl.gesture({
     fingers = 3,
     direction = 'horizontal',
@@ -34,8 +37,8 @@ hl.bind(MOD .. ' + W', hl.dsp.exec_cmd('pkill rofi || rofi -show window -no-show
 hl.bind(MOD .. ' + B', hl.dsp.exec_cmd('pkill rofi || rofi -show drun'))
 hl.bind(MOD .. ' + SHIFT + B', hl.dsp.exec_cmd('pkill blueman-applet && pkill blueman-manager || blueman-manager'))
 
-hl.bind(MOD .. ' + RETURN', hl.dsp.exec_cmd('kitty'))
-hl.bind(MOD .. ' + SHIFT + RETURN', hl.dsp.exec_cmd('brave'))
+hl.bind(MOD .. ' + RETURN', hl.dsp.exec_cmd(terminal))
+hl.bind(MOD .. ' + SHIFT + RETURN', hl.dsp.exec_cmd(browser))
 hl.bind(MOD .. ' + ALT + I', hl.dsp.exec_cmd('idle-inhibitor toggle'))
 hl.bind(MOD .. ' + SHIFT + C', hl.dsp.exec_cmd('hyprpicker -a'))
 hl.bind(MOD .. ' + SHIFT + P', hl.dsp.exec_cmd('pkill -SIGUSR1 waybar'))
