@@ -54,11 +54,15 @@ hl.bind(MOD .. ' + C', hl.dsp.cursor.move_to_corner({ corner = 1 }))
 hl.bind(MOD .. ' + P', hl.dsp.window.pseudo()) -- dwindle
 hl.bind(MOD .. ' + E', hl.dsp.layout('togglesplit'))
 hl.bind(MOD .. ' + F', function()
-    hl.dispatch(hl.dsp.window.float())
-    local h = hl.get_active_monitor().height
-    local w = hl.get_active_monitor().width
-    hl.dispatch(hl.dsp.window.resize({ x = w * 0.5, y = h * 0.5 }))
-    hl.dispatch(hl.dsp.window.center())
+    if not hl.get_active_window().floating then
+      hl.dispatch(hl.dsp.window.float())
+      local h = hl.get_active_monitor().height
+      local w = hl.get_active_monitor().width
+      hl.dispatch(hl.dsp.window.resize({ x = w * 0.5, y = h * 0.5 }))
+      hl.dispatch(hl.dsp.window.center())
+    else
+      hl.dispatch(hl.dsp.window.float(false))
+    end
 end)
 
 -- Move window
