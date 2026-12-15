@@ -235,5 +235,5 @@ nnoremap <localleader>_ :terminal<CR>
 nnoremap <localleader>\ :tab terminal<CR>
 
 let g:fzf_layout = { 'window': { 'width': 0.5, 'height': 0.4 } }
-nnoremap <C-b> :FZF<CR>
+nnoremap <C-s> :FZF<CR>
 

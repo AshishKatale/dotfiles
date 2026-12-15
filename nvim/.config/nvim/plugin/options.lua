@@ -28,8 +28,8 @@ opt.writebackup = false                     -- disable editing file being edited
 
 opt.nrformats = 'blank,bin,hex'             -- for better <C-A> & <C-X>
 opt.expandtab = true                        -- convert tabs to spaces
-opt.shiftwidth = 4                          -- the number of spaces inserted for each indentation
-opt.tabstop = 4                             -- insert spaces for a tab
+opt.shiftwidth = 2                          -- the number of spaces inserted for each indentation
+opt.tabstop = 2                             -- insert spaces for a tab
 opt.cursorline = true                       -- highlight the current line
 opt.number = true                           -- set numbered lines
 opt.relativenumber = true                   -- set relative numbered lines

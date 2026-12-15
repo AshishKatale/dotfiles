@@ -15,6 +15,17 @@ return {
     quickfile = { enabled = true },
     input = { icon = '' },
 
+    image = {
+      enabled = true,
+      doc = {
+        enabled = true, -- render images/math in documents
+        inline = false, -- set true for inline rendering
+        float = true,
+        max_width = 60,
+        max_height = 30,
+      },
+    },
+
     dashboard = {
       enabled = true,
       preset = {
@@ -170,6 +181,22 @@ return {
             require('custom.plugins.utils.fn').show_file_info(item)
           end
         end,
+        picker_explorer_node_info_disk = function(_, item)
+          if item then
+            require('custom.plugins.utils.fn').show_file_info(item, true)
+          end
+        end,
+        picker_explorer_copy_path_relative = function(_, item)
+          if item then
+            local path = vim.fn.fnamemodify(item.file, ':.')
+            require('custom.plugins.utils.fn').copy_text(path)
+          end
+        end,
+        picker_explorer_copy_path = function(_, item)
+          if item then
+            require('custom.plugins.utils.fn').copy_text(item.file)
+          end
+        end,
         picker_explorer_open_term = function(_, item)
           if item then
             local cwd = require('snacks').picker.util.dir(item)
@@ -294,7 +321,10 @@ return {
             ['/'] = 'picker_explorer_grep_dir',
             ['.'] = 'picker_explorer_exec_cmd',
             ['x'] = 'picker_explorer_exec_cmd',
-            ['K'] = 'picker_explorer_node_info',
+            ['y'] = 'picker_explorer_copy_path',
+            ['<c-k>'] = 'picker_explorer_node_info_disk',
+            ['<s-k>'] = 'picker_explorer_node_info',
+            ['<s-y>'] = 'picker_explorer_copy_path_relative',
             ['<s-x>'] = 'picker_explorer_open_term',
             ['<c-c>'] = 'close',
             ['<c-l>'] = 'explorer_update',

@@ -16,7 +16,7 @@ local augroup = vim.api.nvim_create_augroup('customcmd', { clear = true })
 
 -- highlight text on yank
 vim.api.nvim_create_autocmd({ 'TextYankPost' }, {
-  callback = function() vim.hl.on_yank({ timeout = 200 }) end,
+  callback = function() vim.hl.hl_op({ timeout = 200 }) end,
   group = augroup
 })
 

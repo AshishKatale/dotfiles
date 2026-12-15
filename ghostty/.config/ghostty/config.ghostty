@@ -1,0 +1,86 @@
+# vim: ft=dosini
+
+confirm-close-surface = false
+window-decoration = false
+window-show-tab-bar = never
+
+quick-terminal-position = bottom
+quick-terminal-size = 55%,100%
+quick-terminal-animation-duration = 0
+
+background-opacity = 0.75
+unfocused-split-opacity = 0.85
+background-blur = false
+
+font-size = 9.5
+# font-family = JetBrainsMono Nerd Font
+# font-style = Light
+# font-style-bold = ExtraBold
+font-family = BlexMono Nerd Font
+font-style = Regular
+font-style-bold = Bold
+
+shell-integration-features = no-cursor
+adjust-cursor-thickness = 1
+adjust-cell-height = -1
+
+background = #11111E
+foreground = #EAEAEA
+bold-color = #FFFFFF
+cursor-color = #F5E0DC
+cursor-text = #11111E
+
+selection-foreground = cell-foreground
+selection-background = 264F78
+
+palette = 0=#6C6C6C
+palette = 8=#7C8088
+
+# red
+palette = 1=#FF4E4E
+palette = 9=#FF1E1E
+
+# green
+palette = 2=#40EE80
+palette = 10=#20FF20
+
+# yellow
+palette = 3=#CCCC40
+palette = 11=#FFFF40
+
+# blue
+palette = 4=#00A1FF
+palette = 12=#2BA1EE
+
+# magenta
+palette = 5=#EC4DEC
+palette = 13=#FF1FFF
+
+# cyan
+palette = 6=#00CCCC
+palette = 14=#00FFFF
+
+# white
+palette = 7=#DEDEDE
+palette = 15=#FFFFFF
+
+# keybindings
+keybind = ctrl+enter=unbind
+keybind = ctrl+shift+r=reload_config
+keybind = ctrl+shift+enter=toggle_quick_terminal
+
+# Toggle background opacity
+# keybind = ctrl+shift+t=toggle_background_opacity
+
+keybind = ctrl+shift+equal=increase_font_size:0.5
+keybind = ctrl+shift+minus=decrease_font_size:0.5
+keybind = ctrl+shift+0=reset_font_size
+
+keybind = ctrl+shift+[=jump_to_prompt:-1
+keybind = ctrl+shift+]=jump_to_prompt:1
+
+keybind = ctrl+shift+d=scroll_page_fractional:0.5
+keybind = ctrl+shift+u=scroll_page_fractional:-0.5
+keybind = ctrl+alt+d=scroll_to_bottom
+keybind = ctrl+alt+u=scroll_to_top
+

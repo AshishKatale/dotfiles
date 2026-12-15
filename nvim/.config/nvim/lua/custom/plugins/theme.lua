@@ -8,11 +8,11 @@ M.opts = function()
   local vscColors = require('vscode.colors').get_colors()
   local color_overrides = {
     cursorline = '#313244',
-    vscGitUntracked = '#00D763',
+    d_green_60 = '#00D763',
     gitUntracked = '#00D763',
-    gitChanged = vscColors.vscMediumBlue,
-    gitDeleted = vscColors.vscRed,
-    inlayhint = vscColors.vscGray,
+    gitChanged = vscColors.d_blue_90,
+    gitDeleted = vscColors.d_red_40,
+    inlayhint = vscColors.d_gray_120,
   }
   local colors = vim.tbl_extend('force', vscColors, color_overrides)
 
@@ -26,31 +26,31 @@ M.opts = function()
     color_overrides,
 
     group_overrides = {
-      DiffText                       = { fg = colors.vscFront, bg = colors.vscSelection },
+      DiffText                       = { fg = colors.d_gray_170, bg = colors.d_blue_40 },
       CursorLine                     = { bg = colors.cursorline, },
       ColorColumn                    = { bg = colors.cursorline, },
       QuickFixLine                   = { bg = colors.cursorline, bold = true },
-      SnacksPickerGitStatusModified  = { fg = colors.vscGitModified },
+      SnacksPickerGitStatusModified  = { fg = colors.d_yellow_20 },
       SnacksPickerGitStatusUntracked = { fg = colors.gitUntracked },
-      SnacksPickerGitStatusDeleted   = { fg = colors.vscRed },
-      SnacksPickerGitStatusIgnored   = { fg = colors.vscRed },
-      SnacksPickerGitStatusStaged    = { fg = colors.vscGitModified },
+      SnacksPickerGitStatusDeleted   = { fg = colors.gitDeleted },
+      SnacksPickerGitStatusIgnored   = { fg = colors.gitDeleted },
+      SnacksPickerGitStatusStaged    = { fg = colors.d_yellow_20 },
       SnacksPickerGitStatusAdded     = { fg = colors.gitUntracked },
       SnacksPickerGitStatusRenamed   = { fg = colors.gitUntracked },
-      SnacksPickerPathIgnored        = { fg = colors.vscRed },
-      SnacksPickerListCursorLine     = { bg = colors.vscPopupHighlightBlue, },
+      SnacksPickerPathIgnored        = { fg = colors.d_red_40 },
+      SnacksPickerListCursorLine     = { bg = colors.d_blue_20, },
       GitSignsAdd                    = { fg = colors.gitUntracked, },
       GitSignsChange                 = { fg = colors.gitChanged, },
       GitSignsDelete                 = { fg = colors.gitDeleted, },
       GitSignsAddPreview             = { fg = colors.gitUntracked, },
-      GitSignsDeletePreview          = { fg = colors.vscRed, },
-      GitSignsCurrentLineBlame       = { fg = colors.vscGray, },
-      DiagnosticWarn                 = { fg = colors.vscUiOrange, },
-      DiagnosticError                = { fg = colors.vscRed, },
-      DiagnosticInfo                 = { fg = colors.vscBlue, },
-      DiagnosticHint                 = { fg = colors.vscDarkYellow, },
+      GitSignsDeletePreview          = { fg = colors.d_red_40, },
+      GitSignsCurrentLineBlame       = { fg = colors.d_gray_120, },
+      DiagnosticWarn                 = { fg = colors.d_orange_20, },
+      DiagnosticError                = { fg = colors.d_red_40, },
+      DiagnosticInfo                 = { fg = colors.d_blue_90, },
+      DiagnosticHint                 = { fg = colors.d_yellow_40, },
       LspInlayHint                   = { fg = colors.inlayhint },
-      netrwMarkFile                  = { bg = colors.vscContext },
+      netrwMarkFile                  = { bg = colors.d_gray_40 },
       Folded                         = { bold = true },
     }
   }
@@ -95,12 +95,14 @@ M.config = function(_, opts)
       hi PmenuBorder guifg=#777777
       hi PmenuThumb guifg=NONE guibg=#777777
       hi Folded guifg=#D787FF
+      hi! link MCursor Cursor
       hi! link NormalFloat Normal
       hi! link CurSearch Search
       hi! link FloatBorder VertSplit
       hi! link qfLineNr LspInlayHint
       hi! link LazyDimmed LspInlayHint
       hi! link LazyProp LspInlayHint
+      hi! link @variable @variable.parameter
   ]])
 end
 

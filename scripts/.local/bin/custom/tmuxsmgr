@@ -1,99 +1,246 @@
 #!/usr/bin/env bash
+set -euo pipefail
+shopt -u patsub_replacement 2>/dev/null || true
 
-help=$(cat<<EOF
-  -h       --help                show this message
-  -j       --info                print tmux session info json for waybar
-  ${0##*/} /path/to/dir          create new tmux session at given path
+usage() {
+  cat <<EOF
+Usage: ${0##*/} [OPTION | /path/to/dir]
+
+  (no arguments)         open interactive fzf tmux session manager
+  /path/to/dir           create or switch to tmux session at given path
+  -s, --special          toggle per-session floating scratchpad popup
+  -j, --info             print tmux session info JSON for Waybar
+  -h, --help             show this message
 EOF
-)
+}
 
-case "$1" in
-  "-h"|"--help")
-    echo "$help"
-    exit 0
-  ;;
-  "-s"|"--special")
-    current_session=$(tmux display-message -p "#S")
-    special_attached=$(tmux ls | grep "special_$current_session:" | grep attached | wc -l)
-    if [ "${current_session:0:8}" = "special_" ]; then
-      tmux detach -s "$current_session"
-    elif [ 1 -eq $special_attached ]; then
-      tmux detach -s "special_$current_session"
+pango_escape() {
+  local s=$1
+  s=${s//&/&amp;}
+  s=${s//</&lt;}
+  s=${s//>/&gt;}
+  printf '%s' "$s"
+}
+
+json_escape() {
+  local s=$1
+  s=${s//\\/\\\\}
+  s=${s//\"/\\\"}
+  s=${s//$'\n'/\\n}
+  s=${s//$'\r'/\\r}
+  s=${s//$'\t'/\\t}
+  printf '%s' "$s"
+}
+
+emit_waybar_json() {
+  local text=$1 tooltip=$2
+  if command -v jq &>/dev/null; then
+    jq -nc --arg text "$text" --arg tooltip "$tooltip" \
+      '{text: $text, tooltip: $tooltip, class: "tmuxinfo"}'
+  else
+    printf '{"text":"%s","tooltip":"%s","class":"tmuxinfo"}\n' \
+      "$(json_escape "$text")" "$(json_escape "$tooltip")"
+  fi
+}
+
+toggle_special() {
+  if [ -z "${TMUX:-}" ]; then
+    echo "Error: --special must be run inside a tmux session" >&2
+    exit 1
+  fi
+
+  local current_session special_session special_attached name attached
+  current_session=$(tmux display-message -p '#S')
+
+  if [[ "$current_session" == special_* ]]; then
+    tmux detach-client -s "=$current_session"
+    return
+  fi
+
+  special_session="special_${current_session}"
+  special_attached=0
+  while IFS=$'\t' read -r name attached; do
+    if [ "$name" = "$special_session" ]; then
+      special_attached=$attached
+      break
+    fi
+  done < <(tmux list-sessions -F $'#{session_name}\t#{session_attached}' 2>/dev/null || true)
+
+  if [ "$special_attached" -gt 0 ]; then
+    tmux detach-client -s "=$special_session"
+  else
+    tmux display-popup -T ' Special ' -E -w '85%' -h '85%' \
+      tmux new-session -A -D -s "$special_session"
+  fi
+}
+
+print_info() {
+  local -a attached_names=()
+  local detached_count=0 total_count=0 tooltip="" tmux_info=""
+  local name attached escaped_name
+
+  while IFS=$'\t' read -r name attached; do
+    [ -n "$name" ] || continue
+    total_count=$((total_count + 1))
+    escaped_name=$(pango_escape "$name")
+
+    if [ -n "$tooltip" ]; then
+      tooltip+=$'\n'
+    fi
+    tooltip+=" ${total_count} ${escaped_name} "
+
+    if [ "$attached" -gt 0 ]; then
+      attached_names+=("$escaped_name")
     else
-      tmux display-popup -T ' Special ' -E -w '85%' -h '85%' "tmux new-session -A -D -s special_$current_session"
+      detached_count=$((detached_count + 1))
     fi
-    exit 0
-  ;;
-  "-j"|"--info")
-    if (tmux ls | grep -q attached) 2> /dev/null; then
-      if (tmux ls | grep -qv attached) 2> /dev/null; then
-        SSN_COUNT="<span color='#8C8FA1'> <i>+$(tmux ls | grep -v attached | wc -l)</i></span>"
+  done < <(tmux list-sessions -F $'#{session_name}\t#{session_attached}' 2>/dev/null || true)
+
+  if [ "${#attached_names[@]}" -gt 0 ]; then
+    tmux_info=$(printf '%s, ' "${attached_names[@]}")
+    tmux_info="${tmux_info%, }"
+    if [ "$detached_count" -gt 0 ]; then
+      tmux_info+="<span color='#8C8FA1'> <i>+${detached_count}</i></span>"
+    fi
+  elif [ "$total_count" -gt 0 ]; then
+    tmux_info="sessions: ${total_count}"
+  fi
+
+  emit_waybar_json "$tmux_info" "$tooltip"
+}
+
+list_candidates() {
+  local current_session="" escaped_current="" existing_sessions="" d
+  local tab=$'\t'
+  local -a common_dirs=(
+    "$HOME/.cache"
+    "$HOME/.config"
+    "$HOME/.local"
+    "$HOME/Downloads"
+    "$HOME/Pictures"
+    "$HOME/workspace"
+    "/etc"
+    "/usr/share"
+    "/usr/lib"
+    "/usr/local"
+    "/usr/include"
+  )
+
+  existing_sessions=$(tmux list-sessions -F $'session\t#S\t#S' 2>/dev/null || true)
+
+  if [ -n "$existing_sessions" ]; then
+    if [ -n "${TMUX:-}" ]; then
+      current_session=$(tmux display-message -p '#S' 2>/dev/null || true)
+      if [ -n "$current_session" ]; then
+        escaped_current=$(printf '%s' "$current_session" | sed 's/[][\.*^$|]/\\&/g')
+        existing_sessions=$(printf '%s\n' "$existing_sessions" \
+          | sed "s|^session${tab}${escaped_current}${tab}.*|& "$'\033[1;30m'"(current)"$'\033[0m'"|")
       fi
-      SSN_NAME="$(tmux ls | grep attached | cut -d: -f1 | awk 'ORS=", "')"
-      TMUX_INFO="${SSN_NAME%", "}${SSN_COUNT}"
-      TOOLTIP="$(tmux ls -F '#S' | awk '{printf " %d %s \\n", NR, $0}')"
-    elif (tmux ls) &> /dev/null; then
-      TMUX_INFO="sessions: $(tmux ls | wc -l)"
-      TOOLTIP="$(tmux ls -F '#S' | awk '{printf " %d %s \\n", NR, $0}')"
     fi
-    echo '{"text":"'$TMUX_INFO'","tooltip":"'${TOOLTIP%\\n}'","class":"tmuxinfo"}'
+
+    printf '%s\n' "$existing_sessions"
+    printf "sep\t \t \n"
+  fi
+
+  if [ -d "$HOME/dotfiles" ]; then
+    printf 'dir\t%s\t%s\n' "$HOME/dotfiles" "$HOME/dotfiles"
+  fi
+
+  if [ -d "$HOME/workspace" ]; then
+    if command -v fd &>/dev/null; then
+      fd --type=directory --min-depth=1 --max-depth=2 . "$HOME/workspace" \
+        | awk '{sub(/\/+$/, ""); printf "dir\t%s\t%s\n", $0, $0}'
+    else
+      find "$HOME/workspace" -mindepth 1 -maxdepth 2 -type d -print \
+        | awk '{sub(/\/+$/, ""); printf "dir\t%s\t%s\n", $0, $0}'
+    fi
+  fi
+
+  for d in "${common_dirs[@]}"; do
+    [ -d "$d" ] && printf 'dir\t%s\t%s\n' "$d" "$d"
+  done
+}
+
+session_name_for_dir() {
+  local dirpath=$1 dirname_clean parent_path parent_clean
+
+  if [ "$dirpath" = "/" ]; then
+    printf 'root'
+    return
+  fi
+
+  dirname_clean=$(basename -- "$dirpath" | tr '.: ' '___')
+  parent_path=$(dirname -- "$dirpath")
+
+  if [ "$parent_path" = "/" ]; then
+    printf '%s' "$dirname_clean"
+  else
+    parent_clean=$(basename -- "$parent_path" | tr '.: ' '___')
+    printf '%s/%s' "$parent_clean" "$dirname_clean"
+  fi
+}
+
+kind=""
+target=""
+
+case "${1:-}" in
+  -h|--help)
+    usage
     exit 0
-  ;;
+    ;;
+  -s|--special)
+    toggle_special
+    exit 0
+    ;;
+  -j|--info)
+    print_info
+    exit 0
+    ;;
+  -*)
+    echo "Error: unknown option '$1'" >&2
+    usage >&2
+    exit 1
+    ;;
+  "")
+      selected=$(
+      list_candidates | SHELL=/bin/sh fzf \
+        --ansi \
+        --bind 'ctrl-x:execute-silent([ {1} = session ] && tmux kill-session -t ={2})+abort' \
+        --tmux='center,50%,40%' \
+        --border-label=' TMUX Session Manager ' \
+        --scheme='path' \
+        --delimiter=$'\t' \
+        --with-nth=3 || true
+    )
+    [ -n "$selected" ] || exit 0
+    IFS=$'\t' read -r kind target _ <<< "$selected"
+    ;;
+  *)
+    if [ ! -d "$1" ]; then
+      echo "Error: '$1' is not a valid directory" >&2
+      exit 1
+    fi
+    kind="dir"
+    target=$(realpath -- "$1")
+    ;;
 esac
 
-SEPARATOR=' '
-tmux_pgrep="$(pgrep tmux)"
-if [ -n "$tmux_pgrep" ] && [ -n "$(tmux ls | wc -l)" ]; then
-  existing_sessions=$(
-    tmux ls -F '#S #{pane_start_path}'
-    echo "$SEPARATOR"
-  )
-fi
-
-if [ -n "$1" ] && [ -d "$1" ]; then
-  selected_dirpath=$(realpath "$1")
-elif command -v fd &> /dev/null; then
-  projects=$(
-    [ -n "$existing_sessions" ] && echo "$existing_sessions"                            # contains fields - session name, session's cwd
-    echo $HOME/dotfiles $HOME/dotfiles                                                  # duplicate dir names for 2 required fields
-    fd --type=directory --min-depth=1 --max-depth=2 . $HOME/workspace --exec echo {} {} # ^?
-  )
-else
-  projects=$(
-    [ -n "$existing_sessions" ] && echo "$existing_sessions"                 # contains fields - session name, session's cwd
-    echo $HOME/dotfiles $HOME/dotfiles                                       # duplicate dir names for 2 required fields
-    find $HOME/workspace -mindepth 1 -maxdepth 2 -type d -exec echo {} {} \; # ^?
-  )
-fi
-
-if [ -n "$projects" ]; then
-  selected_dirpath=$(echo "$projects" | fzf \
-    --bind 'ctrl-x:execute-silent(tmux kill-session -t {1})+abort' \
-    --tmux='center,50%,40%' --border-label ' TMUX Session Manager ' --scheme='path' \
-    --delimiter=' ' --with-nth=1 --accept-nth=2 # display 1st field - session name, return 2nd field - dir path on selection
-  )
-fi
-
-if [ -z "$selected_dirpath" ] || [ "$selected_dirpath" = "$SEPARATOR" ]; then
+if [ "$kind" = "sep" ] || [ -z "$target" ]; then
   exit 0
 fi
 
-selected_dirname=$(basename "$selected_dirpath" | tr . _)
-selected_parent_dirname="$(basename $(dirname "$selected_dirpath") | tr . _)"
-session_name="$selected_parent_dirname/$selected_dirname"
-
-if [ -z "$TMUX" ] && [ -z "$tmux_pgrep" ]; then
-  tmux new-session -s "$session_name" -c "$selected_dirpath"
-  exit 0
-fi
-
-if ! tmux has-session -t "$session_name" 2> /dev/null; then
-  tmux new-session -ds "$session_name" -c "$selected_dirpath"
-fi
-
-if [ -n "$TMUX" ]; then
-  tmux switch-client -t "$session_name"
+if [ "$kind" = "session" ]; then
+  session_name="$target"
+  tmux has-session -t "=$session_name" 2>/dev/null || exit 0
 else
-  tmux attach-session -t "$session_name"
+  session_name=$(session_name_for_dir "$target")
+  if ! tmux has-session -t "=$session_name" 2>/dev/null; then
+    tmux new-session -ds "$session_name" -c "$target"
+  fi
 fi
 
+if [ -n "${TMUX:-}" ]; then
+  tmux switch-client -t "=$session_name"
+else
+  tmux attach-session -t "=$session_name"
+fi

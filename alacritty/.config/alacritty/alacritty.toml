@@ -40,7 +40,7 @@ cursor = "#F5E0DC"
 
 [colors.primary]
 background = "#11111E"
-foreground = "#DBDBDB"
+foreground = "#EAEAEA"
 dim_foreground = "#7F849C"
 bright_foreground = "#FFFFFF"
 
@@ -50,7 +50,7 @@ foreground = "CellForeground"
 
 # Dim colors
 [colors.dim]
-black   = '#1E1E1E'
+black   = '#4E4E4E'
 red     = '#FF6E6E'
 green   = '#40CC80'
 yellow  = '#AAAA40'
@@ -61,7 +61,7 @@ white   = '#BABABA'
 
 # Normal colors
 [colors.normal]
-black   = "#2C2C2C"
+black   = "#6C6C6C"
 red     = "#FF4E4E"
 green   = "#40EE80"
 yellow  = "#CCCC40"
@@ -72,7 +72,7 @@ white   = "#DEDEDE"
 
 # Bright colors
 [colors.bright]
-black   = "#3C4048"
+black   = "#7C8088"
 red     = "#FF1E1E"
 green   = "#20FF20"
 yellow  = "#FFFF40"

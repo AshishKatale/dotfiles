@@ -1,5 +1,12 @@
 M = {}
 
+M.copy_text = function(text)
+  if #text == 0 then return end
+  vim.fn.setreg('"', text)
+  pcall(vim.fn.setreg, '+', text)
+  vim.notify('Copied: ' .. text, vim.log.levels.INFO)
+end
+
 M.search_string = function(text)
   require('snacks').picker.grep({
     search = text,
@@ -229,15 +236,23 @@ M.set_filetype = function()
   end)
 end
 
-M.show_file_info = function(item)
-  local output = vim.system({
-    'sh', '-c',
-    [[ stat -c "%n|%F|%s|%W|%X|%Y|%Z|%a|%A|%i|%h|%g|%G|%u|%U"]] .. ' "' .. item.file .. '" ' .. '|' ..
-    [[ while IFS='|' read file type size btime atime mtime ctime nperm perm ino links gid grp uid owner;
-       do
+M.show_file_info = function(item, disk)
+  local cmd =
+      [[ stat -c "%n|%F|%s|%W|%X|%Y|%Z|%a|%A|%i|%h|%g|%G|%u|%U"]] .. ' "' .. item.file .. '" ' .. '|' ..
+      [[ while IFS='|' read file type size btime atime mtime ctime nperm perm ino links gid grp uid owner;
+     do
+    ]]
+
+  if disk then
+    cmd = cmd .. [[
+       disk="Disk: $(du -sh "$file" | cut -f1)"
+    ]]
+  end
+
+  cmd = cmd .. [[
          echo "Type   : $type"
-         echo "Perms  : $perm ($nperm)"
-         echo "Size   : $(numfmt --to=iec $size)B  Inode: $ino  Links: $links"
+         echo "Perms  : $perm ($nperm) Inode: $ino "
+         echo "Size   : $(numfmt --to=iec $size)  "$disk"  Links: $links"
          echo "Owner  : $owner($uid)  Group: $grp($gid)"
          echo "Birth  : $(date -d @$btime '+%d %h %Y, %I:%M:%S %p')"
          echo "Access : $(date -d @$atime '+%d %h %Y, %I:%M:%S %p')"
@@ -245,7 +260,7 @@ M.show_file_info = function(item)
          echo "Change : $(date -d @$ctime '+%d %h %Y, %I:%M:%S %p')"
        done
     ]]
-  }, {
+  local output = vim.system({ 'sh', '-c', cmd }, {
     text = true
   }):wait()
 
@@ -258,8 +273,11 @@ M.show_file_info = function(item)
   local lines = vim.split(output.stdout, '\n')
   if lines[#lines] == '' then table.remove(lines) end
   local max_line_length = vim.iter(lines)
-      :map(function(l) return #l end)
-      :fold(0, function(acc, v) return math.max(v, acc) end)
+      :map(function(l) return #l, nil end)
+      :fold(0, function(acc, v)
+        ---@cast v integer
+        return math.max(v, acc)
+      end)
 
   require('snacks').win({
     text = lines,

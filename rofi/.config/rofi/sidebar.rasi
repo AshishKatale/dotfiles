@@ -3,6 +3,7 @@ configuration {
   /* remove defauLt Control+d */
   kb-remove-char-forward: "Delete";
   kb-custom-2:            "Control+d";
+  kb-custom-3:            "Control+o";
 }
 
 * {

@@ -4,24 +4,55 @@ message="$(cat<<EOF
 <span color="#6e738d">Actions:</span>
 <span color="#6e738d">Ctrl+D -> cliphist clear history</span>
 <span color="#6e738d">Ctrl+X -> cliphist delete current entry</span>
+<span color="#6e738d">Ctrl+O -> show image preview</span>
 EOF
 )"
 
-selected=$(cliphist list |
-  rofi -i -p "   " -theme sidebar -no-show-icons -mesg "$message" -dmenu  -display-columns 2)
+select_clipboard_entry() {
+    cliphist list | python -c '
+import sys
+for line in sys.stdin.buffer:
+    id_, _, data = line.partition(b"\t")
+    data = data.replace(b"\0", b"")
+    sys.stdout.buffer.write(id_ + b"\t" + data)
+' | rofi -i \
+    -p "   " \
+    -theme sidebar \
+    -no-show-icons \
+    -mesg "$message" \
+    -dmenu \
+    -display-columns 2
+}
+
+copy_to_clipboard() {
+    local id="$1"
+    cliphist decode "$id" | python -c '
+import sys
+
+data = sys.stdin.buffer.read()
+
+if len(data) >= 2 and data[1::2].count(0) > len(data) // 4:
+    data = data.decode("utf-16le").encode("utf-8")
+
+sys.stdout.buffer.write(data)
+' | wl-copy
+}
+
+selected=$(select_clipboard_entry)
 exit_code=$?
 
 if [ -z "$selected" ]; then
   exit 0
 fi
 
+selected_id="${selected%%$'\t'*}"
 case "$exit_code" in
-   0) printf "%s" "$selected" | cliphist decode | wl-copy
+   0) copy_to_clipboard "$selected_id"
   ;;
   10)
-    selected_decoded=$(printf "%s" "$selected" | cliphist decode)
+    selected_decoded="$(cliphist decode "$selected_id")"
     cliphist delete <<<"$selected"
-    body=$(sed -n '1,2p; 3s/.*/\0 .../p'  <<<$selected_decoded)
+    body="$(sed -n '1,2p; 3s/.*/\0 .../p'  <<<$selected_decoded)"
     notify-send -e -t 2000 -a 'cliphistmgr' -u low "Removed clipboard entry" \
       "\n<span color='#949cbb'><b>$body</b></span>"
   ;;
@@ -30,6 +61,14 @@ case "$exit_code" in
     rm $HOME/.cache/cliphist/db
     notify-send -e -t 2000 -a 'cliphistmgr' -u low 'Cleared clipboard history' \
       "\n<span color='#949cbb'><b>$num_entries entries cleared</b></span>"
+  ;;
+  12)
+    tmp_img_path="/tmp/cliphistmgr_preview"
+    cliphist decode "$selected_id" > "$tmp_img_path"
+    if file "$tmp_img_path" | grep -s -i image; then
+      imv "$tmp_img_path"
+    fi
+    rm -f "$tmp_img_path"
   ;;
   *) exit 0
   ;;
